@@ -18,6 +18,17 @@ export interface EmployeeInfo {
     assigned_accounts: string[];
 }
 
+export interface EmployeeRecord {
+    employee_id: string;
+    username: string;
+    display_name: string;
+    avatar_url?: string;
+    role?: 'boss' | 'employee' | string;
+    is_active?: number;
+    permissions?: Array<{ module: string; can_access: boolean }>;
+    assigned_accounts?: string[];
+}
+
 export interface ConnectedEmployee {
     employee_id: string;
     display_name: string;
@@ -81,9 +92,9 @@ interface EmployeeStore {
     setConnectedEmployees: (list: ConnectedEmployee[]) => void;
 
     // ─── Employee list (boss manages) ────────────────────────────
-    employees: any[];
-    setEmployees: (list: any[]) => void;
-    loadEmployees: () => Promise<any[]>;
+    employees: EmployeeRecord[];
+    setEmployees: (list: EmployeeRecord[]) => void;
+    loadEmployees: () => Promise<EmployeeRecord[]>;
 
     // ─── Employee name cache (from relay events) ─────────────────
     employeeNameMap: Record<string, string>;
@@ -242,13 +253,13 @@ export const useEmployeeStore = create<EmployeeStore>((set, get) => ({
     getPreviewAssignedAccounts: () => {
         const { previewEmployeeId, employees } = get();
         if (!previewEmployeeId) return null;
-        const emp = employees.find((e: any) => e.employee_id === previewEmployeeId);
-        return emp ? emp.assigned_accounts : null;
+        const emp = employees.find((e) => e.employee_id === previewEmployeeId);
+        return emp ? (emp.assigned_accounts ?? []) : null;
     },
     getPreviewEmployee: () => {
         const { previewEmployeeId, employees } = get();
         if (!previewEmployeeId) return null;
-        return employees.find((e: any) => e.employee_id === previewEmployeeId) || null;
+        return employees.find((e) => e.employee_id === previewEmployeeId) || null;
     },
 }));
 

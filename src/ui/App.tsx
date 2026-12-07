@@ -47,6 +47,7 @@ import useIsMobile from './hooks/layout/useIsMobile';
 import { useCampaignAutoStopNotice } from './hooks/crm/useCampaignAutoStopNotice';
 import { usePluginNotifications } from './hooks/plugins/usePluginNotifications';
 import ipc, { buildZaloAuth } from './lib/ipc';
+import { emitAppEvent } from './lib/events/appEvents';
 import { onUiSettled, reportUiSettledWhenReady } from '@/lib/app/startupSettled';
 import { scheduleEmojiGlyphWarmup } from '@/lib/chat/composer/emojiWarmup';
 import { liveReadSync } from './lib/chat/read/liveReadSync';
@@ -413,7 +414,7 @@ export default function App() {
       const activeId = useWorkspaceStore.getState().activeWorkspaceId;
       if (activeId && data.workspaceId !== activeId) return;
       console.log(`[App] employee:resync (${data.reason}, mất kết nối ~${Math.round((data.gapMs || 0) / 1000)}s)`);
-      window.dispatchEvent(new CustomEvent('employee:resync', { detail: data }));
+      emitAppEvent('employee:resync', data);
       refreshEmployeeSnapshot(`resync:${data.reason}`);
     });
 
@@ -712,7 +713,7 @@ export default function App() {
     }
     useCRMStore.getState().setTab('requests');
     useAppStore.getState().setView('crm');
-    setTimeout(() => window.dispatchEvent(new CustomEvent('nav:friendRequests')), 100);
+    setTimeout(() => emitAppEvent('nav:friendRequests'), 100);
   };
 
   // ─── Account init: check when entering Chat view or switching account ─────
@@ -1398,8 +1399,8 @@ export default function App() {
           secondaryAction: {
             label: tr('Xem lịch'),
             onClick: () => {
-              window.dispatchEvent(new CustomEvent('nav:view', { detail: { view: 'erp' } }));
-              window.setTimeout(() => window.dispatchEvent(new CustomEvent('nav:erp', { detail: { subView: 'calendar' } })), 80);
+              emitAppEvent('nav:view', { view: 'erp' });
+              window.setTimeout(() => emitAppEvent('nav:erp', { subView: 'calendar' }), 80);
             },
           },
         }),
@@ -1835,20 +1836,18 @@ export default function App() {
                               threadId={activeThreadId}
                               onBack={() => setShowGroupBoard(false)}
                               onCreateNote={() => {
-                                window.dispatchEvent(new CustomEvent('groupinfo:createNote', { detail: { groupId: activeThreadId } }));
+                                emitAppEvent('groupinfo:createNote', { groupId: activeThreadId });
                               }}
                               onScrollToMsg={async (msgId) => {
                                 setShowGroupBoard(false);
-                                window.dispatchEvent(new CustomEvent('chat:jumpToMessage', {
-                                  detail: {
-                                    accountId: activeAccountId,
-                                    threadId: activeThreadId,
-                                    messageId: msgId,
-                                  },
-                                }));
+                                emitAppEvent('chat:jumpToMessage', {
+                                  accountId: activeAccountId,
+                                  threadId: activeThreadId,
+                                  messageId: msgId,
+                                });
                               }}
                               onNoteClick={(note) => {
-                                window.dispatchEvent(new CustomEvent('groupinfo:viewNote', { detail: note }));
+                                emitAppEvent('groupinfo:viewNote', note);
                               }}
                             />
                           </RenderErrorBoundary>

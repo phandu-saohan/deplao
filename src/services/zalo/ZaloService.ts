@@ -128,34 +128,50 @@ export default class ZaloService {
      */
     public static async getInstance(auth: any, isReconnection: boolean = false): Promise<ZaloService> {
         const parsedAuth = typeof auth === 'string' ? JSON.parse(auth) : auth;
-        const key = Buffer.from(parsedAuth.cookies).toString('base64');
+        const explicitZaloId = String(parsedAuth?.zaloId || parsedAuth?.zalo_id || parsedAuth?.accountId || '').trim();
+        const key = explicitZaloId
+            ? `zalo:${explicitZaloId}`
+            : `cookie:${Buffer.from(parsedAuth.cookies).toString('base64')}`;
 
-        // If reconnection, remove existing instance to force recreation
-        // If reconnection, delete the existing instance to force a new one
-        if (isReconnection && this.instances.has(key)) {
-            Logger.log(`[${new Date().toISOString()}] [ZaloService] 🔄 Reconnection: Removing existing ZaloService instance`);
-            this.instances.delete(key);
+        // If reconnection, delete any existing instance(s) to force a fresh connection
+        if (isReconnection) {
+            if (explicitZaloId) {
+                this.removeInstanceByZaloId(explicitZaloId);
+            }
+            if (this.instances.has(key)) {
+                Logger.log(`[${new Date().toISOString()}] [ZaloService] 🔄 Reconnection: Removing existing ZaloService instance`);
+                this.instances.delete(key);
+            }
         }
 
         if (!this.instances.has(key)) {
             const instance = new ZaloService(parsedAuth);
             await instance.initialize(isReconnection);
-            this.instances.set(key, instance);
+            const resolvedKey = instance.zaloId ? `zalo:${instance.zaloId}` : key;
+            if (resolvedKey !== key) {
+                this.instances.delete(key);
+            }
+            this.instances.set(resolvedKey, instance);
+            return instance;
         }
         return this.instances.get(key)!;
     }
 
     /**
      * Remove a ZaloService instance by zaloId (called when account is disconnected/removed).
-     * Prevents stale API instances from accumulating in memory.
+     * Prevents stale API instances from accumulating in memory when cookies rotate.
      */
     public static removeInstanceByZaloId(zaloId: string): void {
-        for (const [key, instance] of this.instances) {
-            if (instance.zaloId === zaloId) {
+        const targetKey = `zalo:${zaloId}`;
+        let removed = false;
+        for (const [key, instance] of [...this.instances.entries()]) {
+            if (key === targetKey || instance.zaloId === zaloId) {
                 this.instances.delete(key);
-                Logger.log(`[ZaloService] 🗑️ Removed instance for zaloId=${zaloId}`);
-                return;
+                removed = true;
             }
+        }
+        if (removed) {
+            Logger.log(`[ZaloService] 🗑️ Removed instance for zaloId=${zaloId}`);
         }
     }
 
