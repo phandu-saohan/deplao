@@ -957,16 +957,19 @@ class HttpRelayService {
                     // zaloId = the account identified at the top of the function (not the first assigned account)
 
                     // Step 1: Extract video metadata & thumbnail
-                    const { execSync } = require('child_process');
+                    const { execFile } = require('child_process');
+                    const { promisify } = require('util');
+                    const execFileAsync = promisify(execFile);
                     let duration = 0, width = 0, height = 0, thumbPath = '';
 
                     try {
                         const ffprobe = require('@ffprobe-installer/ffprobe')?.path || 'ffprobe';
-                        const probeOut = execSync(
-                            `"${ffprobe}" -v quiet -print_format json -show_format -show_streams "${videoPath}"`,
+                        const { stdout: probeOut } = await execFileAsync(
+                            ffprobe,
+                            ['-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', videoPath],
                             { timeout: 10000 }
-                        ).toString();
-                        const probe = JSON.parse(probeOut);
+                        );
+                        const probe = JSON.parse(String(probeOut));
                         duration = parseFloat(probe.format?.duration) || 0;
                         const videoStream = probe.streams?.find((s: any) => s.codec_type === 'video');
                         width = parseInt(videoStream?.width) || 0;
@@ -988,8 +991,9 @@ class HttpRelayService {
                                 } catch { return 'ffmpeg'; }
                             })();
                             const seekSec = duration > 2 ? 1 : 0;
-                            execSync(
-                                `"${ffmpegBin}" -ss ${seekSec} -i "${videoPath}" -vframes 1 -q:v 2 "${thumbPath}" -y`,
+                            await execFileAsync(
+                                ffmpegBin,
+                                ['-ss', String(seekSec), '-i', videoPath, '-vframes', '1', '-q:v', '2', thumbPath, '-y'],
                                 { timeout: 15000 }
                             );
                             if (!fs.existsSync(thumbPath)) thumbPath = '';

@@ -44,67 +44,6 @@ function decryptApiKey(raw: string): string {
   return raw;
 }
 
-// ─── Platform URL helpers ─────────────────────────────────────────────────────
-
-function getOpenAICompatibleUrl(platform: string): string {
-  switch (platform) {
-    case 'deepseek':   return 'https://api.deepseek.com/v1/chat/completions';
-    case 'grok':       return 'https://api.x.ai/v1/chat/completions';
-    case 'mistral':    return 'https://api.mistral.ai/v1/chat/completions';
-    case '9router':    return 'http://localhost:20128/v1/chat/completions';
-    case 'openrouter': return 'https://openrouter.ai/api/v1/chat/completions';
-    case 'openai':
-    default:           return 'https://api.openai.com/v1/chat/completions';
-  }
-}
-
-/** Resolve API URL - uses baseUrl override if set, otherwise falls back to default */
-function resolveApiUrl(platform: string, model: string, apiKey: string, baseUrl: string | null): string {
-  if (baseUrl) {
-    const base = baseUrl.replace(/\/+$/, '');
-    // If baseUrl already points to a full endpoint path, use it as-is
-    if (base.endsWith('/chat/completions') || base.match(/\/v\d+\/chat\/completions$/)) {
-      return base;
-    }
-    if (platform === 'gemini') {
-      return `${base}/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    } else if (platform === 'claude') {
-      return `${base}/v1/messages`;
-    }
-    // If baseUrl already has a version prefix (e.g. /v1), add /chat/completions directly
-    if (base.match(/\/v\d+$/)) {
-      return `${base}/chat/completions`;
-    }
-    return `${base}/v1/chat/completions`;
-  }
-  if (platform === 'gemini') {
-    return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-  } else if (platform === 'claude') {
-    return 'https://api.anthropic.com/v1/messages';
-  }
-  return getOpenAICompatibleUrl(platform);
-}
-
-function openaiMessagesToGemini(messages: ChatMessage[]): any[] {
-  const contents: any[] = [];
-  let systemText = '';
-  for (const msg of messages) {
-    if (msg.role === 'system') {
-      systemText += (systemText ? '\n' : '') + msg.content;
-      continue;
-    }
-    const geminiRole = msg.role === 'assistant' ? 'model' : 'user';
-    contents.push({ role: geminiRole, parts: [{ text: msg.content }] });
-  }
-  if (systemText) {
-    contents.unshift(
-      { role: 'user', parts: [{ text: `System instruction: ${systemText}` }] },
-      { role: 'model', parts: [{ text: 'Understood. I will follow these instructions.' }] },
-    );
-  }
-  return contents;
-}
-
 // ─── Fallback ─────────────────────────────────────────────────────────────────
 
 /** Errors without an HTTP answer (timeout, connection refused / reset, DNS) after which another provider may still answer. */

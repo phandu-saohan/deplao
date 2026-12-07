@@ -27,15 +27,15 @@ export interface AICompletionResponse {
   totalTokens: number;
 }
 
-function endpoint(platform: string, model: string, apiKey: string, baseUrl?: string | null): string {
+function endpoint(platform: string, model: string, baseUrl?: string | null): string {
   const base = baseUrl?.replace(/\/+$/, '');
   if (base) {
     if (base.includes(':generateContent') || base.endsWith('/chat/completions') || base.endsWith('/messages')) return base;
-    if (platform === 'gemini') return `${base}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    if (platform === 'gemini') return `${base}/v1beta/models/${model}:generateContent`;
     if (platform === 'claude') return `${base}/v1/messages`;
     return base.endsWith('/v1') ? `${base}/chat/completions` : `${base}/v1/chat/completions`;
   }
-  if (platform === 'gemini') return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  if (platform === 'gemini') return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   if (platform === 'claude') return 'https://api.anthropic.com/v1/messages';
   switch (platform) {
     case 'deepseek': return 'https://api.deepseek.com/v1/chat/completions';
@@ -168,11 +168,11 @@ export async function requestAICompletion(request: AICompletionRequest): Promise
   const maxTokens = Math.max(1, Math.floor(Number(request.maxTokens) || 500));
   const temperature = Number.isFinite(Number(request.temperature)) ? Number(request.temperature) : 0.7;
   if (platform === PLUGIN_AI_PLATFORM) return requestPluginCompletion(request, model, maxTokens, temperature);
-  const url = endpoint(platform, model, request.apiKey, request.baseUrl);
+  const url = endpoint(platform, model, request.baseUrl);
 
   if (platform === 'gemini') {
     const response = await axios.post(url, geminiPayload(request.messages, model, maxTokens, temperature), {
-      headers: { 'Content-Type': 'application/json' }, timeout: 60000,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': request.apiKey }, timeout: 60000,
     });
     const result = (response.data?.candidates?.[0]?.content?.parts || []).map((part: any) => asText(part?.text)).join('').trim();
     const promptTokens = response.data?.usageMetadata?.promptTokenCount || 0;

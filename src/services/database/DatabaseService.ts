@@ -2083,11 +2083,15 @@ class DatabaseService {
                     // Check if facebook_id already exists in accounts to avoid unique constraint violation
                     const existing = this.queryOne<any>(`SELECT 1 FROM accounts WHERE zalo_id = ?`, [row.facebook_id]);
                     if (!existing) {
-                        conn().exec(`UPDATE accounts SET zalo_id = '${row.facebook_id}' WHERE zalo_id = '${row.zalo_id}' AND channel = 'facebook'`);
+                        conn().prepare(
+                            `UPDATE accounts SET zalo_id = ? WHERE zalo_id = ? AND channel = 'facebook'`
+                        ).run(row.facebook_id, row.zalo_id);
                         Logger.log(`[DatabaseService] ✅ Migration B4: FB account ${row.zalo_id} → ${row.facebook_id}`);
                     } else {
                         // Already migrated or duplicate - remove the old UUID row
-                        conn().exec(`DELETE FROM accounts WHERE zalo_id = '${row.zalo_id}' AND channel = 'facebook'`);
+                        conn().prepare(
+                            `DELETE FROM accounts WHERE zalo_id = ? AND channel = 'facebook'`
+                        ).run(row.zalo_id);
                         Logger.log(`[DatabaseService] ✅ Migration B4: Removed duplicate FB account row ${row.zalo_id}`);
                     }
                 }
