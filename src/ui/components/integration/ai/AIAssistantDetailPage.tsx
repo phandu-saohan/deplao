@@ -51,11 +51,11 @@ const MODELS_BY_PLATFORM: Record<string, { value: string; label: string }[]> = {
     { value: 'gpt-4.1',       label: tr('GPT-4.1 (legacy, non-reasoning thông minh)') },
   ],
   gemini: [
-    { value: 'gemini-3.5-flash',        label: tr('Gemini 3.5 Flash (mới nhất - nhanh, cân bằng - khuyên dùng)') },
+    { value: 'gemini-3.7-flash',        label: tr('Gemini 3.7 Flash (mới nhất - nhanh, cân bằng - khuyên dùng)') },
+    { value: 'gemini-3.6-flash',        label: tr('Gemini 3.6 Flash') },
+    { value: 'gemini-3.5-flash',        label: tr('Gemini 3.5 Flash') },
+    { value: 'gemini-3.5-flash-lite',   label: tr('Gemini 3.5 Flash Lite (nhẹ, tiết kiệm)') },
     { value: 'gemini-3.1-pro-preview',  label: tr('Gemini 3.1 Pro Preview (mạnh nhất)') },
-    { value: 'gemini-3-flash-preview',  label: tr('Gemini 3 Flash Preview (nhanh, ổn định)') },
-    { value: 'gemini-2.5-pro',          label: tr('Gemini 2.5 Pro (legacy, ổn định)') },
-    { value: 'gemini-2.5-flash',        label: tr('Gemini 2.5 Flash (legacy)') },
   ],
   claude: [
     { value: 'claude-4.6-sonnet-20260301',  label: tr('Claude 4.6 Sonnet (mới nhất - khuyên dùng)') },
